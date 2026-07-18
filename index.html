@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#315b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Poul'Manager">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Poul'Manager 1.0</title>
+<style>
+:root{--g:#315b3a;--g2:#4f7a59;--bg:#f6f1e5;--card:#fff;--txt:#243126;--mut:#6c746e;--line:#d8dfd7;--red:#b42318;--amber:#98721c;--shadow:0 4px 16px #00000012}
+[data-theme="dark"]{--bg:#182019;--card:#243126;--txt:#f4f7f2;--mut:#b7c0b8;--line:#465348;--shadow:none}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:94px}
+header{position:sticky;top:0;z-index:10;background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;box-shadow:0 2px 9px #0003}
+header .row{display:flex;align-items:center;justify-content:space-between;gap:8px}header h1{font-size:21px;margin:0}header small{opacity:.88}
+main{max-width:760px;margin:auto;padding:13px}.screen{display:none}.screen.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{grid-column:1/-1}.card,.item{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.kpi{text-align:center}.kpi b{display:block;font-size:27px;margin-top:5px}.section{margin:17px 2px 10px;font-size:20px}.muted{color:var(--mut);font-size:13px}
+button,.button{border:0;border-radius:15px;padding:13px;min-height:48px;width:100%;font-size:15px;font-weight:750;background:var(--g2);color:#fff}
+button.alt{background:#6d7c70}button.red{background:var(--red)}button.amber{background:var(--amber)}button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+label{display:block;font-weight:700;margin:12px 0 5px}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:13px;background:var(--card);color:var(--txt);padding:12px;font-size:16px}textarea{min-height:85px}
+.list{display:grid;gap:9px}.item h3{margin:0 0 5px}.actions{display:flex;gap:7px;margin-top:9px}.actions button{min-height:39px;padding:8px;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 3px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:var(--txt);padding:4px;font-size:10.5px;min-height:56px}nav span{display:block;font-size:22px}
+.pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#dce9dd;color:#315b3a;font-size:12px;font-weight:700}.danger-pill{background:#fee4e2;color:#b42318}
+.photo{width:62px;height:62px;border-radius:50%;object-fit:cover;float:right;background:#dce9dd}.tabs{display:flex;gap:7px;overflow:auto;padding-bottom:5px}.tabs button{min-width:max-content;width:auto;padding:9px 12px;min-height:38px}
+.notice{padding:11px;border-radius:13px;background:#fff1c7;color:#5f4810;margin-bottom:10px}.chart{height:140px;display:flex;align-items:end;gap:5px;padding-top:10px}.bar{flex:1;background:var(--g2);border-radius:7px 7px 2px 2px;min-height:3px;position:relative}.bar span{position:absolute;bottom:-18px;font-size:9px;left:50%;transform:translateX(-50%)}
+.search{position:sticky;top:70px;z-index:5}.hidden{display:none!important}
+@media(max-width:390px){main{padding:10px}.card,.item{padding:12px}.grid{gap:8px}.kpi b{font-size:24px}}
+@media print{header,nav,.no-print{display:none!important}body{padding:0;background:white;color:black}.screen{display:none!important}.screen.active{display:block!important}.card,.item{box-shadow:none;border:1px solid #ddd}}
+</style>
+</head>
+<body>
+<header>
+ <div class="row"><div><h1>🐔 Poul’Manager</h1><small id="today"></small></div><button onclick="toggleTheme()" style="width:44px;min-height:42px;padding:5px;background:#ffffff25">◐</button></div>
+</header>
+<main>
+<section id="home" class="screen active">
+ <div id="updateNotice" class="notice hidden no-print">Une mise à jour est disponible. <button onclick="applyUpdate()" style="margin-top:8px">Mettre à jour</button></div>
+ <div class="grid">
+  <div class="card kpi">🐔 Poules<b id="kHens">0</b></div>
+  <div class="card kpi">🥚 Aujourd’hui<b id="kEggs">0</b></div>
+  <div class="card kpi">❤️ Alertes<b id="kAlerts">0</b></div>
+  <div class="card kpi">📦 À acheter<b id="kStock">0</b></div>
+  <div class="card wide"><button onclick="show('quick')">➕ Saisie rapide</button></div>
+  <div class="card wide"><button class="red" onclick="show('health')">❤️ Nouveau suivi santé</button></div>
+ </div>
+ <h2 class="section">À faire prochainement</h2><div id="remindersHome" class="list"></div>
+ <h2 class="section">Ponte des 7 derniers jours</h2><div class="card"><div id="eggChart" class="chart"></div></div>
+</section>
+
+<section id="quick" class="screen">
+ <h2 class="section">➕ Saisie rapide</h2>
+ <div class="card">
+  <label>Date</label><input id="qDate" type="date">
+  <label>Œufs ramassés</label><input id="qEggs" type="number" min="0" inputmode="numeric" value="0">
+  <label>Observation</label><textarea id="qNote" placeholder="Œuf mou, cassé, couleur inhabituelle…"></textarea>
+  <button onclick="saveQuick()">Enregistrer</button>
+ </div>
+ <h2 class="section">Historique</h2><div id="eggList" class="list"></div>
+</section>
+
+<section id="hens" class="screen">
+ <div class="tabs no-print"><button onclick="setHenTab('list')">Mes poules</button><button onclick="setHenTab('add')">Ajouter</button><button onclick="setHenTab('brood')">Couvaison</button></div>
+ <div id="henListTab"><h2 class="section">🐔 Mes poules</h2><input class="search" id="henSearch" placeholder="Rechercher une poule…" oninput="renderHens()"><div id="henList" class="list" style="margin-top:10px"></div></div>
+ <div id="henAddTab" class="hidden"><h2 class="section">Nouvelle poule</h2><div class="card">
+  <label>Nom</label><input id="henName"><label>Race</label><input id="henBreed"><label>Date d’arrivée</label><input id="henArrival" type="date">
+  <label>Couleur / particularité</label><input id="henFeature"><label>Photo</label><input id="henPhoto" type="file" accept="image/*" capture="environment">
+  <button onclick="saveHen()">Ajouter</button></div></div>
+ <div id="henBroodTab" class="hidden"><h2 class="section">🐣 Couvaison et poussins</h2><div class="card">
+  <label>Poule</label><select id="broodHen"></select><label>Date de début</label><input id="broodStart" type="date"><label>Nombre d’œufs</label><input id="broodEggs" type="number" min="0"><label>Notes</label><textarea id="broodNote"></textarea><button onclick="saveBrood()">Enregistrer</button>
+ </div><div id="broodList" class="list" style="margin-top:10px"></div></div>
+</section>
+
+<section id="health" class="screen">
+ <h2 class="section">❤️ Santé et traitements</h2>
+ <div class="card">
+  <label>Date</label><input id="healthDate" type="date"><label>Poule</label><select id="healthHen"></select>
+  <label>Type</label><select id="healthType"><option>Observation</option><option>Soin</option><option>Traitement</option><option>Vermifuge</option><option>Vaccin</option></select>
+  <label>Gravité</label><select id="healthLevel"><option>À surveiller</option><option>Importante</option><option>Urgente</option><option>Terminée</option></select>
+  <label>Détail</label><textarea id="healthNote"></textarea><label>Prochaine action / date</label><input id="healthNext" type="date">
+  <button class="red" onclick="saveHealth()">Enregistrer</button>
+ </div>
+ <h2 class="section">Historique</h2><div id="healthList" class="list"></div>
+</section>
+
+<section id="more" class="screen">
+ <div class="tabs no-print"><button onclick="setMoreTab('calendar')">Calendrier</button><button onclick="setMoreTab('stock')">Stock</button><button onclick="setMoreTab('budget')">Budget</button><button onclick="setMoreTab('backup')">Réglages</button></div>
+ <div id="calendarTab"><h2 class="section">📅 Calendrier</h2><div class="card">
+  <label>Date</label><input id="eventDate" type="date"><label>Événement</label><input id="eventTitle" placeholder="Nettoyage, achat, rendez-vous…"><label>Notes</label><textarea id="eventNote"></textarea><button onclick="saveEvent()">Ajouter</button>
+ </div><div id="eventList" class="list" style="margin-top:10px"></div></div>
+ <div id="stockTab" class="hidden"><h2 class="section">📦 Stock</h2><div class="card">
+  <label>Produit</label><input id="stockName"><label>Quantité</label><input id="stockQty" type="number" inputmode="decimal"><label>Seuil d’alerte</label><input id="stockMin" type="number" inputmode="decimal"><label>Unité</label><input id="stockUnit" placeholder="kg, sac, flacon…"><button onclick="saveStock()">Ajouter / mettre à jour</button>
+ </div><div id="stockList" class="list" style="margin-top:10px"></div></div>
+ <div id="budgetTab" class="hidden"><h2 class="section">💶 Budget</h2><div class="card">
+  <label>Date</label><input id="costDate" type="date"><label>Catégorie</label><select id="costCat"><option>Alimentation</option><option>Santé</option><option>Matériel</option><option>Achat de poules</option><option>Autre</option></select><label>Montant (€)</label><input id="costAmount" type="number" step="0.01" inputmode="decimal"><label>Description</label><input id="costNote"><button onclick="saveCost()">Ajouter</button>
+ </div><div class="card" style="margin-top:10px">Total des dépenses : <b id="costTotal">0 €</b></div><div id="costList" class="list" style="margin-top:10px"></div></div>
+ <div id="backupTab" class="hidden"><h2 class="section">⚙️ Réglages et sauvegarde</h2><div class="card">
+  <p><b>Version 1.0</b></p><p class="muted">Les données restent sur cet appareil. Une sauvegarde régulière est recommandée.</p>
+  <button onclick="exportData()">💾 Exporter la sauvegarde</button><label>Restaurer</label><input type="file" accept=".json" onchange="importData(event)">
+  <button class="ghost" onclick="window.print()" style="margin-top:12px">🖨️ Imprimer / enregistrer en PDF</button>
+  <button class="amber" onclick="checkUpdate()" style="margin-top:12px">🔄 Vérifier les mises à jour</button>
+ </div></div>
+</section>
+</main>
+
+<nav class="no-print">
+<button onclick="show('home')"><span>🏠</span>Accueil</button><button onclick="show('quick')"><span>🥚</span>Ponte</button><button onclick="show('hens')"><span>🐔</span>Poules</button><button onclick="show('health')"><span>❤️</span>Santé</button><button onclick="show('more')"><span>⚙️</span>Plus</button>
+</nav>
+
+<script>
+const KEY="poulManagerDataV10",iso=()=>new Date().toISOString().slice(0,10),uid=()=>Date.now()+"-"+Math.random().toString(16).slice(2);
+let db=JSON.parse(localStorage.getItem(KEY)||'{"hens":[],"eggs":[],"health":[],"stock":[],"costs":[],"events":[],"broods":[]}');
+["qDate","henArrival","healthDate","eventDate","costDate","broodStart"].forEach(id=>document.getElementById(id).value=iso());
+today.textContent=new Intl.DateTimeFormat("fr-FR",{dateStyle:"full"}).format(new Date());
+if(localStorage.pmTheme==="dark")document.documentElement.dataset.theme="dark";
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function show(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");scrollTo(0,0);render()}
+function del(type,id){if(confirm("Supprimer cet élément ?")){db[type]=db[type].filter(x=>x.id!==id);persist()}}
+function toggleTheme(){let d=document.documentElement.dataset.theme==="dark";document.documentElement.dataset.theme=d?"":"dark";localStorage.pmTheme=d?"light":"dark"}
+function setHenTab(t){["List","Add","Brood"].forEach(x=>document.getElementById("hen"+x+"Tab").classList.add("hidden"));document.getElementById("hen"+t[0].toUpperCase()+t.slice(1)+"Tab").classList.remove("hidden")}
+function setMoreTab(t){["calendar","stock","budget","backup"].forEach(x=>document.getElementById(x+"Tab").classList.add("hidden"));document.getElementById(t+"Tab").classList.remove("hidden")}
+function saveQuick(){let n=Number(qEggs.value);if(n<0)return alert("Nombre incorrect.");db.eggs.unshift({id:uid(),date:qDate.value,count:n,note:qNote.value.trim()});qEggs.value=0;qNote.value="";persist();alert("Saisie enregistrée.")}
+function saveHen(){let name=henName.value.trim();if(!name)return alert("Indiquez un nom.");let f=henPhoto.files[0],done=photo=>{db.hens.push({id:uid(),name,breed:henBreed.value.trim(),arrival:henArrival.value,feature:henFeature.value.trim(),photo});henName.value=henBreed.value=henFeature.value="";henPhoto.value="";persist();setHenTab("list")};if(f){let r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(f)}else done("")}
+function saveHealth(){if(!healthHen.value||!healthNote.value.trim())return alert("Choisissez une poule et indiquez le détail.");db.health.unshift({id:uid(),date:healthDate.value,hen:healthHen.value,type:healthType.value,level:healthLevel.value,note:healthNote.value.trim(),next:healthNext.value});healthNote.value=healthNext.value="";persist()}
+function saveStock(){let name=stockName.value.trim();if(!name)return alert("Indiquez le produit.");let old=db.stock.find(x=>x.name.toLowerCase()===name.toLowerCase()),d={id:old?.id||uid(),name,qty:Number(stockQty.value)||0,min:Number(stockMin.value)||0,unit:stockUnit.value.trim()};db.stock=old?db.stock.map(x=>x.id===old.id?d:x):[...db.stock,d];stockName.value=stockQty.value=stockMin.value=stockUnit.value="";persist()}
+function saveCost(){let a=Number(costAmount.value);if(!a)return alert("Indiquez le montant.");db.costs.unshift({id:uid(),date:costDate.value,cat:costCat.value,amount:a,note:costNote.value.trim()});costAmount.value=costNote.value="";persist()}
+function saveEvent(){if(!eventTitle.value.trim())return alert("Indiquez l’événement.");db.events.push({id:uid(),date:eventDate.value,title:eventTitle.value.trim(),note:eventNote.value.trim()});eventTitle.value=eventNote.value="";persist()}
+function saveBrood(){if(!broodHen.value)return alert("Choisissez une poule.");db.broods.push({id:uid(),hen:broodHen.value,start:broodStart.value,eggs:Number(broodEggs.value)||0,note:broodNote.value.trim()});broodEggs.value=broodNote.value="";persist()}
+function exportData(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="PoulManager-sauvegarde-"+iso()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.hens||!d.eggs)throw 0;db=d;persist();alert("Sauvegarde restaurée.")}catch{alert("Fichier invalide.")}};r.readAsText(f)}
+function renderHens(){let q=(henSearch?.value||"").toLowerCase();henList.innerHTML=db.hens.filter(h=>(h.name+" "+h.breed+" "+h.feature).toLowerCase().includes(q)).map(h=>`<div class="item">${h.photo?`<img class="photo" src="${h.photo}">`:""}<h3>${safe(h.name)}</h3><div>${safe(h.breed)||"Race non indiquée"}</div><div class="muted">${safe(h.feature)}${h.arrival?" • arrivée "+safe(h.arrival):""}</div><div class="actions"><button class="alt" onclick="del('hens','${h.id}')">Supprimer</button></div></div>`).join("")||'<p class="muted">Aucune poule trouvée.</p>'}
+function render(){
+ kHens.textContent=db.hens.length;kEggs.textContent=db.eggs.filter(x=>x.date===iso()).reduce((a,x)=>a+x.count,0);kAlerts.textContent=db.health.filter(x=>["Urgente","Importante"].includes(x.level)).length;kStock.textContent=db.stock.filter(x=>x.qty<=x.min).length;
+ let options='<option value="">Choisir…</option>'+db.hens.map(h=>`<option>${safe(h.name)}</option>`).join("");healthHen.innerHTML=broodHen.innerHTML=options;
+ eggList.innerHTML=db.eggs.slice(0,30).map(x=>`<div class="item"><h3>${safe(x.date)} — ${x.count} œuf(s)</h3><div class="muted">${safe(x.note)}</div><div class="actions"><button class="alt" onclick="del('eggs','${x.id}')">Supprimer</button></div></div>`).join("")||'<p class="muted">Aucune saisie.</p>';
+ healthList.innerHTML=db.health.map(x=>`<div class="item"><h3>${safe(x.hen)} — ${safe(x.type)}</h3><span class="pill ${x.level==="Urgente"?"danger-pill":""}">${safe(x.level)}</span><p>${safe(x.note)}</p><div class="muted">${safe(x.date)}${x.next?" • prochaine action "+safe(x.next):""}</div><div class="actions"><button class="alt" onclick="del('health','${x.id}')">Supprimer</button></div></div>`).join("")||'<p class="muted">Aucun suivi.</p>';
+ stockList.innerHTML=db.stock.map(x=>`<div class="item"><h3>${safe(x.name)}</h3><div>${x.qty} ${safe(x.unit)} — seuil ${x.min}</div><div class="muted">${x.qty<=x.min?"⚠️ À renouveler":"✅ Suffisant"}</div><div class="actions"><button class="alt" onclick="del('stock','${x.id}')">Supprimer</button></div></div>`).join("");
+ costTotal.textContent=db.costs.reduce((a,x)=>a+x.amount,0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});costList.innerHTML=db.costs.map(x=>`<div class="item"><h3>${x.amount.toLocaleString("fr-FR",{style:"currency",currency:"EUR"})} — ${safe(x.cat)}</h3><div>${safe(x.note)}</div><div class="muted">${safe(x.date)}</div><div class="actions"><button class="alt" onclick="del('costs','${x.id}')">Supprimer</button></div></div>`).join("");
+ eventList.innerHTML=[...db.events].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="item"><h3>${safe(x.date)} — ${safe(x.title)}</h3><div class="muted">${safe(x.note)}</div><div class="actions"><button class="alt" onclick="del('events','${x.id}')">Supprimer</button></div></div>`).join("");
+ broodList.innerHTML=db.broods.map(x=>`<div class="item"><h3>${safe(x.hen)} — ${x.eggs} œufs</h3><div>Début : ${safe(x.start)}</div><div class="muted">${safe(x.note)}</div><div class="actions"><button class="alt" onclick="del('broods','${x.id}')">Supprimer</button></div></div>`).join("");
+ let upcoming=[...db.events.map(x=>({date:x.date,title:x.title})),...db.health.filter(x=>x.next).map(x=>({date:x.next,title:x.hen+" : "+x.type}))].filter(x=>x.date>=iso()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
+ remindersHome.innerHTML=upcoming.map(x=>`<div class="item"><b>${safe(x.date)}</b> — ${safe(x.title)}</div>`).join("")||'<p class="muted">Rien de prévu.</p>';
+ let days=[];for(let i=6;i>=0;i--){let d=new Date();d.setDate(d.getDate()-i);let s=d.toISOString().slice(0,10),n=db.eggs.filter(x=>x.date===s).reduce((a,x)=>a+x.count,0);days.push({s,n,l:d.toLocaleDateString("fr-FR",{weekday:"short"}).slice(0,2)})}
+ let max=Math.max(1,...days.map(x=>x.n));eggChart.innerHTML=days.map(x=>`<div class="bar" title="${x.n} œuf(s)" style="height:${Math.max(3,x.n/max*110)}px"><span>${x.l}</span></div>`).join("");
+ renderHens();
+}
+let waitingWorker=null;
+function checkUpdate(){if(navigator.serviceWorker?.controller)navigator.serviceWorker.getRegistration().then(r=>r?.update()).then(()=>alert("Vérification effectuée."));else alert("La vérification sera disponible après installation.")}
+function applyUpdate(){if(waitingWorker)waitingWorker.postMessage({type:"SKIP_WAITING"})}
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").then(reg=>{if(reg.waiting){waitingWorker=reg.waiting;updateNotice.classList.remove("hidden")}reg.addEventListener("updatefound",()=>{let w=reg.installing;w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller){waitingWorker=w;updateNotice.classList.remove("hidden")}})})});navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload())}
+render();
+</script>
+</body></html>
